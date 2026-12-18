@@ -1,0 +1,5 @@
+{
+  "extends":"./tsconfig.json",
+  "compilerOptions":{"noEmit":false,"outDir":"dist/api","rootDir":"."},
+  "include":["server/src","shared"]
+}
