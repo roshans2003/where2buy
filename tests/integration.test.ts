@@ -10,7 +10,10 @@ uri.pathname = '/where2buy_test_'+testId;
 process.env.MONGODB_URI=uri.href;
 process.env.NODE_ENV='test';
 process.env.DEMO_MODE='true';
-process.env.CLIENT_ORIGIN='http://localhost:5173';
+const frontendOrigin = 'http://localhost:5173';
+const renderOrigin = 'https://where2buy-test.onrender.com';
+process.env.CLIENT_ORIGIN=frontendOrigin;
+process.env.RENDER_EXTERNAL_URL=renderOrigin;
 process.env.EMAIL_API_KEY='';
 process.env.EMAIL_FROM='';
 const { createApp } = await import('../server/src/app.js');
@@ -46,10 +49,10 @@ test('Mongo-backed shopper, evidence, recovery, ownership, moderation and suspen
   const listen=createApp().listen(0,'127.0.0.1');
   await new Promise<void>(resolve=>listen.once('listening',resolve));
   const base='http://127.0.0.1:'+(listen.address() as AddressInfo).port+'/api/v1';
-  function browser() {
+  function browser(origin = frontendOrigin) {
     const jar=new Map<string,string>();
     async function send(path:string,method='GET',body?:unknown,csrf?:string){
-      const headers:Record<string,string>={ Cookie:Array.from(jar.values()).join('; '), Origin:'http://localhost:5173' };
+      const headers:Record<string,string>={ Cookie:Array.from(jar.values()).join('; '), Origin:origin };
       if(csrf)headers['X-CSRF-Token']=csrf;
       if(body!==undefined)headers['Content-Type']='application/json';
       const res=await fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
@@ -78,6 +81,11 @@ test('Mongo-backed shopper, evidence, recovery, ownership, moderation and suspen
     const password='local test passphrase';
     const input={product:'USB-C charger',location:{placeId:'bangalore'},radiusKm:10};
     await body(await shopper.send('/searches','POST',input),403);
+    const render = browser(renderOrigin);
+    await body(await render.send('/searches','POST',input),403);
+    await body(await render.write('/searches','POST',input),200);
+    const otherSite = browser('https://other-site.onrender.com');
+    assert.equal((await body(await otherSite.write('/searches','POST',input),403)).error?.code,'CSRF');
     const guestRun=await body(await guest.write('/searches','POST',input),200);
     assert.equal(guestRun.mode,'demo');
     assert.ok(guestRun.results.some(item=>item.price));

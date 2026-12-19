@@ -6,6 +6,7 @@ const env = z.object({
   NODE_ENV: z.enum(['development','test','production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   CLIENT_ORIGIN: z.url().default('http://localhost:5173'),
+  RENDER_EXTERNAL_URL: optional,
   MONGODB_URI: z.string().startsWith('mongodb').default('mongodb://localhost:27017/where2buy?replicaSet=rs0'),
   SESSION_SECRET: optional,
   DEMO_MODE: z.enum(['true','false']).default('false').transform(value => value === 'true'),
@@ -20,6 +21,9 @@ const env = z.object({
 if (!env.success) throw new Error('Invalid environment configuration: ' + env.error.issues.map(issue => issue.path.join('.')).join(', '));
 export const config = env.data;
 export const production = config.NODE_ENV === 'production';
+const renderUrl = URL.parse(config.RENDER_EXTERNAL_URL ?? '');
+export const renderOrigin = renderUrl?.protocol === 'https:' && renderUrl.hostname.endsWith('.onrender.com')
+  ? renderUrl.origin : undefined;
 export const emailAvailable = !production || Boolean(config.EMAIL_API_KEY && config.EMAIL_FROM);
 if (new URL(config.CLIENT_ORIGIN).origin !== config.CLIENT_ORIGIN) throw new Error('CLIENT_ORIGIN must be an exact origin.');
 if (production && (config.DEMO_MODE || !config.CLIENT_ORIGIN.startsWith('https://') || (config.SESSION_SECRET?.length ?? 0) < 32)) {

@@ -123,7 +123,7 @@ npm run test:e2e
 
 Connect Netlify to the GitHub repository and leave the base directory at the repository root. The committed `netlify.toml` publishes `dist/client` and runs the script that sets up SPA routes. In Netlify, set `RENDER_API_URL` to your Render service origin, such as `https://your-api.onrender.com`, with the Builds scope. Netlify uses it to proxy `/api/*` before the SPA fallback. Keep database credentials and API keys on Render.
 
-Set Render's `CLIENT_ORIGIN` to the exact HTTPS URL visitors use on Netlify. After deployment, open `/api/v1/health` on the Netlify URL and look for `{"status":"ok"}`. Also reload `/search` directly to verify the SPA fallback. [Netlify rewrites and proxies](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/)
+Set Render's `CLIENT_ORIGIN` to the exact HTTPS URL visitors use on Netlify. The app also accepts requests from its own Render URL, which Render provides in `RENDER_EXTERNAL_URL`. For a custom domain served directly by Render, set `CLIENT_ORIGIN` to that domain. After deployment, open `/api/v1/health` on the Netlify URL and look for `{"status":"ok"}`. Also reload `/search` directly to verify the SPA fallback. [Netlify rewrites and proxies](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/)
 
 ## Implementation decisions and limits
 

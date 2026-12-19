@@ -3,7 +3,7 @@ import { isIP } from 'node:net';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { collections, ObjectId, type User } from './db.js';
-import { config, production } from './config.js';
+import { config, production, renderOrigin } from './config.js';
 
 export class HttpError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -43,7 +43,9 @@ export function visitor(req: Request, res: Response) {
 export const guestOwner = (req: Request) => cookie(req,visitorCookie) ? hash(cookie(req,visitorCookie)) : undefined;
 export const csrf = (req: Request, res: Response) => digest('csrf:' + (sessionValue(req) || visitor(req,res)));
 export function csrfGuard(req: Request, res: Response) {
-  if (req.get('Origin') !== config.CLIENT_ORIGIN || !equal(req.get('X-CSRF-Token') ?? '', csrf(req,res))) {
+  const origin = req.get('Origin');
+  const trustedOrigin = origin && (origin === config.CLIENT_ORIGIN || origin === renderOrigin);
+  if (!trustedOrigin || !equal(req.get('X-CSRF-Token') ?? '', csrf(req,res))) {
     throw new HttpError(403,'CSRF','Refresh the page and try again.');
   }
 }
