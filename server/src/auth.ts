@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { credentials, password, signup } from '../../shared/contracts.js';
-import { config, production } from './config.js';
+import { config, emailAvailable, production } from './config.js';
 import { collections, ObjectId, transaction, type User } from './db.js';
 import { HttpError, clearSession, csrf, digest, duplicate, hash, identity, invalid, quota, read, sessionValue, setSession, token } from './http.js';
 import { encryptPassword, matchesPassword, openMfa, totpStep } from './security.js';
@@ -31,6 +31,9 @@ async function startSession(req: Request, res: Response, user: User) {
     await c.sessions.insertOne({ userId: user._id, hash: hash(raw), createdAt: now, expiresAt: new Date(+now + maxAge) },{ session });
   });
   setSession(res,raw,maxAge);
+}
+function requireEmail() {
+  if (!emailAvailable) throw new HttpError(503,'EMAIL_UNAVAILABLE','Email delivery is currently unavailable.');
 }
 async function sendToken(user: Pick<User,'_id'|'email'>, purpose: 'verify'|'reset') {
   const c = collections();
@@ -76,7 +79,7 @@ router.post('/signup',async (req,res) => {
     throw error;
   }
   await startSession(req,res,user);
-  await sendToken(user,'verify');
+  if (emailAvailable) await sendToken(user,'verify');
   res.status(201).json(publicUser(user));
 });
 router.post('/login',async (req,res) => {
@@ -103,6 +106,7 @@ router.post('/logout',async (req,res) => {
   res.sendStatus(204);
 });
 router.post('/forgot-password',async (req,res) => {
+  requireEmail();
   const { email } = read(credentials.pick({ email: true }).strict(),req.body);
   await quota('forgot:ip:' + digestIp(req),12,3600000);
   const allowed = await quota('forgot:email:' + hash(email),3,3600000,false);
@@ -113,6 +117,7 @@ router.post('/forgot-password',async (req,res) => {
 router.post('/resend-verification',async (req,res) => {
   const user = await identity(req);
   if (!user) throw new HttpError(401,'AUTH_REQUIRED','Sign in to continue.');
+  requireEmail();
   await quota('resend:' + user._id,3,3600000);
   if (!user.verifiedAt) await sendToken(user,'verify');
   res.sendStatus(204);

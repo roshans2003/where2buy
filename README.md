@@ -54,7 +54,7 @@ A managed replica set also works. Set `MONGODB_URI` to its authenticated connect
 | `AI_API_KEY`, `AI_MODEL`, `AI_DAILY_LIMIT` | Optional Gemini structured-output model and application request cap. Model access depends on your account. |
 | `CATALOG_PATH` | Optional server-side JSON array of trusted, licensed merchant records. Restart the API after updating it. |
 | `MAP_PUBLIC_KEY` | Optional browser key restricted by origin and API to Maps Embed. Without it, live map view uses outbound Google Maps links. |
-| `EMAIL_API_KEY`, `EMAIL_FROM` | Resend transactional email key and verified sender address. Required in production. |
+| `EMAIL_API_KEY`, `EMAIL_FROM` | Optional Resend transactional email key and verified sender address. |
 | `ADMIN_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_TOTP_SECRET` | Operator-only admin provisioning inputs. Base32 TOTP secret is required in production. |
 | `TRUST_PROXY_HOPS` | Defaults to zero. Set the exact hop count for a controlled reverse proxy. |
 
@@ -66,7 +66,7 @@ Brave Search checks a bounded set of merchant websites and returns linked, chain
 
 Gemini receives a product query for category interpretation and, where available, a short list of operator-supplied evidence notes for ranking highlights. Structured outputs are locally validated. Unknown candidate IDs and additional model fields are discarded. Provider metadata, price and stock remain under server control. Google business metadata and Brave result text are excluded from model prompts. [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output) · [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing)
 
-Resend delivers verification and password reset links through the configured sender. Email verification is required for public contributions. The local file mail adapter is available outside production. [Resend send email API](https://resend.com/docs/api-reference/emails/send-email)
+Resend delivers verification and password reset links through the configured sender. Without Resend in production, account signup and sign-in still work. Verification emails and password recovery links are unavailable. Public contributions require a verified email. The local file mail adapter is available outside production. [Resend send email API](https://resend.com/docs/api-reference/emails/send-email)
 
 ### Trusted merchant catalog
 
@@ -114,7 +114,7 @@ npm run test:e2e
 ## Production deployment
 
 1. Install locked dependencies, run the tests and build with `npm run build`. Run `npm start` from the repository root. Express serves the built SPA and `/api/v1` on one origin. Keep the TCP listener behind HTTPS and health-check `/api/v1/health`.
-2. Set `NODE_ENV=production`, `DEMO_MODE=false`, `CLIENT_ORIGIN` to the exact HTTPS origin, and inject the database connection, session secret and email credentials through your secret manager. Enable the live providers you have reviewed.
+2. Set `NODE_ENV=production`, `DEMO_MODE=false`, `CLIENT_ORIGIN` to the exact HTTPS origin, and inject the database connection and session secret through your secret manager. Add email credentials when you want verification and account recovery emails. Enable the live providers you have reviewed.
 3. From a privileged operator environment, set a dedicated admin email, a random temporary passphrase of at least 24 characters and a strong Base32 TOTP secret. Enroll the same secret in the operator’s authenticator with a 30-second period and six digits, then run `npm run provision:admin`. The first sign-in requires a TOTP code and forces password rotation. IP-restrict operator access where supported. Production admin recovery is an operator procedure.
 4. Use managed MongoDB backups or scheduled encrypted snapshots. Before public launch, restore a snapshot into an isolated replica set and run the integration tests against that deployment. Monitor provider error rates, budget usage, auth failure rates and backup age. Run `npm audit` when updating dependencies.
 5. Review the privacy and terms pages for your deployment and jurisdiction. Use the exact provider attribution, caching permissions, terms and costs for your region and contract.

@@ -6,7 +6,7 @@ import { api, ApiError, message, type Account, type Pagination } from './api.js'
 
 type AppContext = {
   account: Account|null; ready: boolean; authError: string; setAccount: (value: Account|null) => void; restore: () => void;
-  mode?: 'demo'|'live'; mapKey?: string; device?: Coordinates; setDevice: (value: Coordinates) => void;
+  mode?: 'demo'|'live'; mapKey?: string; emailAvailable?: boolean; device?: Coordinates; setDevice: (value: Coordinates) => void;
   saved: Set<string>; toggleSaved: (id: string, search?: string) => Promise<void>;
 };
 const App = createContext<AppContext>(null!);
@@ -18,6 +18,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [attempt,setAttempt] = useState(0);
   const [mode,setMode] = useState<'demo'|'live'>();
   const [mapKey,setMapKey] = useState<string>();
+  const [emailAvailable,setEmailAvailable] = useState<boolean>();
   const [device,setDevice] = useState<Coordinates>();
   const [saved,setSaved] = useState(new Set<string>());
   useEffect(() => {
@@ -25,7 +26,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     api<Account>('/auth/me','GET',undefined,controller.signal).then(setAccount).catch(error => {
       if (!controller.signal.aborted && !(error instanceof ApiError && error.status === 401)) setAuthError(message(error));
     }).finally(() => { if (!controller.signal.aborted) setReady(true); });
-    api<{ mode: 'demo'|'live'; mapKey?: string }>('/config','GET',undefined,controller.signal).then(value => {setMode(value.mode);setMapKey(value.mapKey);}).catch(() => undefined);
+    api<{ mode: 'demo'|'live'; mapKey?: string; emailAvailable?: boolean }>('/config','GET',undefined,controller.signal).then(value => {setMode(value.mode);setMapKey(value.mapKey);setEmailAvailable(value.emailAvailable);}).catch(() => undefined);
     return () => controller.abort();
   },[attempt]);
   useEffect(() => {
@@ -47,7 +48,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }
   function restore() { setAuthError(''); setReady(false); setAttempt(value => value+1); }
-  return <App.Provider value={{ account,ready,authError,setAccount,restore,mode,mapKey,device,setDevice,saved,toggleSaved }}>{children}</App.Provider>;
+  return <App.Provider value={{ account,ready,authError,setAccount,restore,mode,mapKey,emailAvailable,device,setDevice,saved,toggleSaved }}>{children}</App.Provider>;
 }
 export function Logo() {
   return <Link className="logo" to="/" aria-label="where2buy home"><span className="logo-mark"><MapPin size={21} strokeWidth={2.6}/></span><span>where<span className="logo-accent">2</span>buy<span className="logo-dot">.</span></span></Link>;

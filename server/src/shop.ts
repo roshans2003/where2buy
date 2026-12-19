@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { contributionText, filters, levels, reportTypes, searchInput, timeZone, type Result, type SearchResponse } from '../../shared/contracts.js';
 import { digestIp, publicUser } from './auth.js';
-import { config } from './config.js';
+import { config, emailAvailable } from './config.js';
 import { collections, ObjectId, transaction, type Id, type Transaction, type User } from './db.js';
 import { applyOffer, categoryFor, discover, freshStore, loadCatalog, normalize, ranked, suggest } from './discovery.js';
 import { HttpError, clearSession, duplicate, guestOwner, id, identity, invalid, missing, pageNumber, quota, read, requireUser, safeUrl } from './http.js';
@@ -41,7 +41,7 @@ function ownerQuery(runId: Id, user: User|null, req: Request) {
 function response(data: Omit<SearchResponse,'results'|'pagination'>, all: Result[], page: number): SearchResponse {
   return { ...data, results: all.slice((page-1)*limit,page*limit), pagination: listMeta(page,all.length,limit) };
 }
-router.get('/config',(_req,res) => res.json({ mode: mode(), mapKey: config.DEMO_MODE ? undefined : config.MAP_PUBLIC_KEY }));
+router.get('/config',(_req,res) => res.json({ mode: mode(), mapKey: config.DEMO_MODE ? undefined : config.MAP_PUBLIC_KEY, emailAvailable }));
 router.get('/locations/suggest',async (req,res) => {
   await quota('suggest:' + digestIp(req),100,60000);
   const query = read(z.string().trim().min(2).max(100),req.query.q);

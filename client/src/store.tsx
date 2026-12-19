@@ -11,7 +11,7 @@ export function StorePage() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const route = useLocation();
-  const { account } = useApp();
+  const { account,emailAvailable } = useApp();
   const data = useData<{store:Store;result?:Result}>('/stores/'+id+'?'+params);
   const [page,setPage] = useState(1);
   const reviews = useData<List<Review>>('/stores/'+id+'/reviews?page='+page);
@@ -63,7 +63,7 @@ export function StorePage() {
       <div className="toolbar">{account ? <><button className="btn secondary compact" onClick={()=>setKind('reviews')}><Star size={17}/> Write review</button><button className="btn secondary compact" onClick={()=>setKind('reports')}><Flag size={16}/> Report listing</button></> :
       <Link className="btn secondary" to="/login" state={{from:route.pathname+route.search}}>Sign in to contribute</Link>}</div></div>
       {success&&<div className="notice" role="status">{success}</div>}
-      {kind&&!account?.verified&&<div className="notice">Verify your email to contribute. <Link to="/profile">Manage verification</Link></div>}
+      {kind&&!account?.verified&&<div className="notice">{emailAvailable===false?'Email verification is currently unavailable.':<>Verify your email to contribute. <Link to="/profile">Manage verification</Link></>}</div>}
       {kind&&account?.verified&&<form className="stack contribution" onSubmit={submit}>
         <h3>{kind==='reviews'?'Write a review':'Report incorrect information'}</h3><ErrorNote text={error}/>
         {kind==='reviews'?<div className="field-grid"><label className="field">Rating<select name="rating" defaultValue="5">{[5,4,3,2,1].map(value=><option value={value} key={value}>{value} / 5</option>)}</select></label>

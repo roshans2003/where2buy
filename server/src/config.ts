@@ -20,7 +20,8 @@ const env = z.object({
 if (!env.success) throw new Error('Invalid environment configuration: ' + env.error.issues.map(issue => issue.path.join('.')).join(', '));
 export const config = env.data;
 export const production = config.NODE_ENV === 'production';
+export const emailAvailable = !production || Boolean(config.EMAIL_API_KEY && config.EMAIL_FROM);
 if (new URL(config.CLIENT_ORIGIN).origin !== config.CLIENT_ORIGIN) throw new Error('CLIENT_ORIGIN must be an exact origin.');
-if (production && (config.DEMO_MODE || !config.CLIENT_ORIGIN.startsWith('https://') || (config.SESSION_SECRET?.length ?? 0) < 32 || !config.EMAIL_API_KEY || !config.EMAIL_FROM)) {
-  throw new Error('Production requires HTTPS, a 32-character session secret, and transactional email. Demo mode is disabled.');
+if (production && (config.DEMO_MODE || !config.CLIENT_ORIGIN.startsWith('https://') || (config.SESSION_SECRET?.length ?? 0) < 32)) {
+  throw new Error('Production requires an HTTPS CLIENT_ORIGIN, a SESSION_SECRET of at least 32 characters, and DEMO_MODE=false.');
 }

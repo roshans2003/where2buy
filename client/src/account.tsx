@@ -36,6 +36,7 @@ export function AuthPage({ kind }: { kind: FormKind }) {
   const isLogin = kind==='login';
   const isSignup = kind==='signup';
   const isRecovery = kind==='forgot-password';
+  const recoveryUnavailable = isRecovery && app.emailAvailable === false;
   const isChange = kind==='change-password';
   const isReset = kind==='reset-password';
   const isVerify = kind==='verify-email';
@@ -71,19 +72,19 @@ export function AuthPage({ kind }: { kind: FormKind }) {
   }
   return <section className="shell auth-shell"><div className="auth-card panel">
     <span className="benefit-icon lavender">{isVerify||isRecovery?<Mail/>:<LockKeyhole/>}</span>
-    <h1>{info.title}</h1><p>{info.description}</p>
+    <h1>{info.title}</h1><p>{recoveryUnavailable ? 'Password recovery by email is currently unavailable.' : info.description}</p>
     {route.state?.message&&<div className="notice" role="status">{route.state.message}</div>}
     <ErrorNote text={error}/>
     {status && <div className="notice" role="status">{status}</div>}
     {(isVerify || isReset) && !token && !done && <ErrorNote text="Open the link from your email to continue."/>}
-    {!done && (!(isVerify || isReset) || token) && <form className="stack" onSubmit={submit}>
+    {!done && !recoveryUnavailable && (!(isVerify || isReset) || token) && <form className="stack" onSubmit={submit}>
       {isSignup && <label className="field">Name<input name="name" autoComplete="name" minLength={2} maxLength={80} required/></label>}
       {hasEmail && <label className="field">Email address<input name="email" type="email" autoComplete="email" required maxLength={254}/></label>}
       {isChange && <Secret name="current" title="Current password"/>}
       {(isLogin || isSignup || isReset || isChange) && <Secret name="password" title={isReset||isChange?'New password':'Password'} minLength={isLogin?1:12} autoComplete={isLogin?'current-password':'new-password'}/>}
       {isSignup && <Secret name="confirm" title="Confirm password" minLength={12} autoComplete="new-password"/>}
       {isLogin && mfa && <label className="field">Authenticator code<input name="otp" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required/></label>}
-      {isLogin&&<Link className="form-link" to="/forgot-password">Forgot password?</Link>}
+      {isLogin&&app.emailAvailable!==false&&<Link className="form-link" to="/forgot-password">Forgot password?</Link>}
       <button type="submit" className="btn primary" disabled={busy}>{busy?'Please wait…':info.action} <ArrowRight size={17}/></button>
     </form>}
     <p className="auth-foot">{isLogin ? <>New to where2buy? <Link to="/signup" state={route.state}>Create an account</Link></> :
@@ -96,7 +97,7 @@ type Progress = { xp:number; level:{name:string;xp:number}; next?:{name:string;x
 type Entry = { _id:string; product?:string; locationId?:string; radius:number; area:string; count:number; createdAt:string };
 type Contribution = { _id:string; storeId:string; status:string; text:string; reason?:string; rating?:number; issue?:string };
 export function Profile() {
-  const { account,setAccount } = useApp();
+  const { account,setAccount,emailAvailable } = useApp();
   const navigate = useNavigate();
   const progress = useData<Progress>('/me/gamification');
   const [page,setPage] = useState(1);
@@ -125,7 +126,8 @@ export function Profile() {
   return <section className="shell section profile">
     <div className="page-heading"><div><p className="eyebrow"><UserRound size={16}/> YOUR ACCOUNT</p><h1>Hi, {current.name.split(' ')[0]}</h1><p>{current.email}</p></div><button type="button" className="btn secondary" disabled={busy} onClick={()=>void action(async()=>{await api('/auth/logout','POST');setAccount(null);navigate('/');})}>Sign out</button></div>
     <ErrorNote text={error}/>{note&&<div className="notice" role="status">{note}</div>}
-    {!current.verified && <div className="notice"><Mail size={20}/><span>Verify your email before submitting reviews or reports.</span><button className="btn secondary compact" disabled={busy} onClick={()=>void action(async()=>{await api('/auth/resend-verification','POST');setNote('Verification email requested.');})}>Resend email</button></div>}
+    {!current.verified && <div className="notice"><Mail size={20}/><span>{emailAvailable===false?'Email verification is currently unavailable. Reviews and reports require a verified email.':'Verify your email before submitting reviews or reports.'}</span>
+      {emailAvailable!==false&&<button className="btn secondary compact" disabled={busy} onClick={()=>void action(async()=>{await api('/auth/resend-verification','POST');setNote('Verification email requested.');})}>Resend email</button>}</div>}
     <div className="account-links"><Link to="/saved"><Bookmark size={18}/> Saved stores <ArrowRight size={16}/></Link><Link to="/history"><Clock3 size={18}/> Search history <ArrowRight size={16}/></Link></div>
     <div className="profile-grid">
       <article className="panel profile-panel"><span className="benefit-icon peach"><Trophy/></span><h2>Shopping progress</h2>
