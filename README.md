@@ -119,6 +119,12 @@ npm run test:e2e
 4. Use managed MongoDB backups or scheduled encrypted snapshots. Before public launch, restore a snapshot into an isolated replica set and run the integration tests against that deployment. Monitor provider error rates, budget usage, auth failure rates and backup age. Run `npm audit` when updating dependencies.
 5. Review the privacy and terms pages for your deployment and jurisdiction. Use the exact provider attribution, caching permissions, terms and costs for your region and contract.
 
+### Netlify frontend and Render API
+
+Connect Netlify to the GitHub repository and leave the base directory at the repository root. The committed `netlify.toml` publishes `dist/client` and runs the script that sets up SPA routes. In Netlify, set `RENDER_API_URL` to your Render service origin, such as `https://your-api.onrender.com`, with the Builds scope. Netlify uses it to proxy `/api/*` before the SPA fallback. Keep database credentials and API keys on Render.
+
+Set Render's `CLIENT_ORIGIN` to the exact HTTPS URL visitors use on Netlify. After deployment, open `/api/v1/health` on the Netlify URL and look for `{"status":"ok"}`. Also reload `/search` directly to verify the SPA fallback. [Netlify rewrites and proxies](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/)
+
 ## Implementation decisions and limits
 
 - The React and Express applications share TypeScript/Zod contracts. MongoDB indexes and collections are initialized through Mongoose. Data access uses typed MongoDB collections, and write routes enforce application schemas. Search results and evidence for the demo expire after one day. The production integration treats Places and Brave display data as transient. Stored live history retains a product, an exempt location ID when selected, radius and redacted run statistics. Precise device coordinates are kept in browser memory during the search and omitted from share links and MongoDB.
